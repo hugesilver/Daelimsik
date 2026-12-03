@@ -1,7 +1,7 @@
 import json
 import os.path
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.exceptions import HTTPException
 
 from private_variables import PATH_CAFETERIA, PATH_ANNOUNCEMENT, PATH_SCHEDULE, \
@@ -38,7 +38,7 @@ def load_json_file(file_path):
 
 @app.exception_handler(404)
 async def error(request: Request, exc: HTTPException):
-    return error_message
+    return JSONResponse(content=error_message, status_code=404)
 
 
 # 식당메뉴

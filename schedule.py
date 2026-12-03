@@ -1,18 +1,23 @@
-import json
+import sys
 from datetime import date, datetime
-import os.path
 
-import requests
-
+from daelimsik_common import fetch_json, get_logger, write_json
 from private_variables import BLOCK_ID_SCHEDULE, PATH_SCHEDULE
+
+log = get_logger("schedule")
 
 today = date.today()
 
 schedule_data_url = f"https://www.daelim.ac.kr/ajaxf/FrScheduleSvc/ScheduleData.do?SCH_YEAR={today.year - 1 if today.month < 3 else today.year}&SCH_DEPT_CD=2"
-schedule_data = requests.get(schedule_data_url).json()["data"]
-
 schedule_list_data_url = f"https://www.daelim.ac.kr/ajaxf/FrScheduleSvc/ScheduleListData.do?SCH_YEAR={today.year - 1 if today.month < 3 else today.year}&SCH_DEPT_CD=2"
-schedule_list_data = requests.get(schedule_list_data_url).json()["data"]
+
+# 받아오지 못하면 이전 학사일정 파일을 그대로 두고 끝낸다.
+try:
+    schedule_data = fetch_json(schedule_data_url)["data"]
+    schedule_list_data = fetch_json(schedule_list_data_url)["data"]
+except Exception:
+    log.exception("학사일정 조회 실패 (이전 파일 유지)")
+    sys.exit(1)
 
 unique_subject = []
 uniquified_schedule_list_data = []
@@ -131,8 +136,5 @@ for item in uniquified_schedule_list_data:
 if len(message) == 0:
     message.append("일정이 없습니다.\n\n")
 
-if not os.path.isdir(PATH_SCHEDULE):
-    os.makedirs(PATH_SCHEDULE)
-
-with open(f"{PATH_SCHEDULE}/m_schedule.json", 'w') as outfile:
-    json.dump(output(top_message + ''.join(sorted(message, key=lambda x: x[:12]))), outfile, ensure_ascii=False)
+write_json(f"{PATH_SCHEDULE}/m_schedule.json", output(top_message + ''.join(sorted(message, key=lambda x: x[:12]))))
+log.info("학사일정 갱신 (%d건)", len(message))

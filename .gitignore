@@ -6,3 +6,6 @@ old/
 chromedriver
 private_variables.py
 test.py
+crawler.log
+crawler.log.*
+cronError.log
